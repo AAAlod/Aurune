@@ -15,6 +15,7 @@ import {
   planManualStepTrack,
   planNextTrack,
   resolveCurrentQueueIndex,
+  resolvePlaybackResume,
   resolvePlayNextOverride,
   type PlannedNextTarget,
 } from '../../apps/renderer/src/utils/playbackQueuePlanner';
@@ -95,6 +96,44 @@ describe('M35 Playback Queue Rules (Rules 1-6) & Up-Next Single Source of Truth'
     providerMeta: { modId: 'other', candidate: { id: '201', title: '富士山下', artist: '陈奕迅' } },
   });
   const allLibraryTracks = [tLocal1, tNetease2, tModA1, tQq4, tModB1];
+
+  describe('Playback resume', () => {
+    const queue = makeQueue([tLocal1, tQq4, tLocal1]);
+    const saved = {
+      currentQueueItemId: queue[2].queueItemId,
+      currentTrackId: tLocal1.trackId,
+      positionSec: 88,
+    };
+
+    it('prefers the saved occurrence of a repeated track', () => {
+      expect(resolvePlaybackResume(queue, null, saved)).toEqual({
+        queueItemId: queue[2].queueItemId,
+        positionSec: 88,
+      });
+    });
+
+    it('keeps the position when the same track has a new queue item ID', () => {
+      const rebuilt = makeQueue([tQq4, tLocal1], 'rebuilt');
+      expect(resolvePlaybackResume(rebuilt, rebuilt[0].queueItemId, saved)).toEqual({
+        queueItemId: rebuilt[1].queueItemId,
+        positionSec: 88,
+      });
+    });
+
+    it('starts a different track at zero for both queue fallbacks', () => {
+      const remaining = makeQueue([tQq4, tNetease2]);
+      const current = remaining[1].queueItemId;
+      expect(resolvePlaybackResume(remaining, current, saved)).toEqual({ queueItemId: current, positionSec: 0 });
+      expect(resolvePlaybackResume(remaining, null, saved)).toEqual({
+        queueItemId: remaining[0].queueItemId,
+        positionSec: 0,
+      });
+    });
+
+    it('does not resume an empty queue', () => {
+      expect(resolvePlaybackResume([], null, saved)).toBeNull();
+    });
+  });
 
   describe('Rule 1: Searching inside 「全部歌曲」 anchors playback in the FULL 「全部歌曲」 list', () => {
     it('builds the full 「全部歌曲」 play order even when the search filter shows only 1 matching row', () => {

@@ -3,6 +3,7 @@
 import {
   mergeTracksBySong,
   type MergedTrackEntry,
+  type PlaybackResumeState,
   type PlayMode,
   type QueueItem,
   type Track,
@@ -55,6 +56,23 @@ function pickRandomIndexExcluding(len: number, excludeIdx: number, rng: () => nu
     return pick + 1;
   }
   return pick;
+}
+
+export function resolvePlaybackResume(
+  queueItems: readonly QueueItem[],
+  currentQueueItemId: string | null,
+  saved: PlaybackResumeState
+): { queueItemId: string; positionSec: number } | null {
+  const target =
+    queueItems.find((item) => item.queueItemId === saved.currentQueueItemId) ??
+    queueItems.find((item) => item.trackId === saved.currentTrackId) ??
+    queueItems.find((item) => item.queueItemId === currentQueueItemId) ??
+    queueItems[0];
+  if (!target) return null;
+  return {
+    queueItemId: target.queueItemId,
+    positionSec: target.trackId === saved.currentTrackId ? saved.positionSec || 0 : 0,
+  };
 }
 
 /**

@@ -56,6 +56,7 @@ import {
   planManualStepTrack,
   planNextTrack,
   resolveCurrentQueueIndex,
+  resolvePlaybackResume,
   type PlannedNextTarget,
   type PlaybackQueueSource,
 } from '../utils/playbackQueuePlanner';
@@ -1539,13 +1540,9 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => {
 
     // Restore last playing track & resume position (paused, ready to continue)
     const snap = get();
-    const targetItem =
-      snap.queueItems.find((i) => i.queueItemId === settings.playback.currentQueueItemId) ??
-      snap.queueItems.find((i) => i.trackId === settings.playback.currentTrackId) ??
-      snap.queueItems.find((i) => i.queueItemId === snap.currentQueueItemId) ??
-      snap.queueItems[0];
-    if (targetItem) {
-      await get().playQueueItem(targetItem.queueItemId, false, settings.playback.positionSec || 0);
+    const resume = resolvePlaybackResume(snap.queueItems, snap.currentQueueItemId, settings.playback);
+    if (resume) {
+      await get().playQueueItem(resume.queueItemId, false, resume.positionSec);
     }
 
     // Wire IPC event bus
